@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEMACE - Triagem de Processos Ambientais V2</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+
+        :root {
+            --primary: #006b3f;
+            --primary-strong: #004d2f;
+            --primary-soft: #e7f4ee;
+            --secondary: #203040;
+            --accent: #0f766e;
+            --bg: #f3f6f4;
+            --surface: #ffffff;
+            --surface-muted: #f8faf9;
+            --border-color: #dbe3df;
+            --text-dark: #17211d;
+            --text-muted: #64746d;
+            --danger: #dc3545;
+            --warning: #f59e0b;
+            --success: #16a34a;
+            --info: #2563eb;
+            --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+            --shadow-soft: 0 8px 22px rgba(15, 23, 42, 0.06);
+            --radius: 18px;
+            --radius-sm: 12px;
+            --header-height: 82px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(0,107,63,0.13), transparent 34%),
+                linear-gradient(180deg, #f7fbf8 0%, var(--bg) 42%, #edf3ef 100%);
+            color: var(--text-dark);
+            line-height: 1.55;
+            min-height: 100vh;
+        }
+
+        .app-shell { min-height: 100vh; }
+
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            min-height: var(--header-height);
+            background: rgba(255,255,255,0.92);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(219,227,223,0.9);
+            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+        }
+
+        .app-header-inner {
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 16px 24px;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 18px;
+            align-items: center;
+        }
+
+        .brand-mark {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--primary), #0f8f59);
+            color: white;
+            display: grid;
+            place-items: center;
+            box-shadow: 0 12px 28px rgba(0,107,63,0.25);
+            font-size: 1.25rem;
+        }
+
+        .brand-text h1 {
+            font-size: clamp(1rem, 1.7vw, 1.35rem);
+            line-height: 1.15;
+            color: var(--primary-strong);
+            letter-spacing: -0.02em;
+            font-weight: 800;
+        }
+
+        .brand-text p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 3px;
+        }
+
+        .activity-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--primary-soft);
+            color: var(--primary-strong);
+            padding: 9px 14px;
+            border-radius: 999px;
+            font-weight: 750;
+            font-size: 0.86rem;
+            border: 1px solid rgba(0,107,63,0.15);
+            white-space: nowrap;
+        }
+
+        .app-layout {
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 285px minmax(0, 1fr);
+            gap: 22px;
+            align-items: start;
+        }
+
+        .sidebar {
+            position: sticky;
+            top: calc(var(--header-height) + 20px);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            max-height: calc(100vh - var(--header-height) - 40px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 6px;
+            scrollbar-gutter: stable;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(219,227,223,0.55);
+            border-radius: 999px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(0,107,63,0.32);
+            border-radius: 999px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: rgba(0,107,63,0.48);
+        }
+
+        .side-card, .card, .report-card {
+            background: rgba(255,255,255,0.96);
+            border: 1px solid rgba(219,227,223,0.95);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .side-card { padding: 16px; }
+
+        .nav-title {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .step-nav {
+            display: grid;
+            gap: 8px;
+        }
+
+        .step-nav a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--secondary);
+            text-decoration: none;
+            padding: 10px 12px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            transition: 0.2s ease;
+        }
+
+        .step-nav a:hover {
+            background: var(--primary-soft);
+            color: var(--primary-strong);
+            transform: translateX(2px);
+        }
+
+        .step-nav i {
+            width: 22px;
+            color: var(--primary);
+        }
+
+        .progress-sticky {
+            background: linear-gradient(180deg, #ffffff 0%, #fbfdfc 100%);
+            border-radius: var(--radius);
+            padding: 16px;
+            border: 1px solid rgba(219,227,223,0.95);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .progress-container { display: grid; gap: 10px; }
+
+        .progress-stats {
+            font-weight: 800;
+            color: var(--secondary);
+            font-size: 0.86rem;
+            line-height: 1.35;
+        }
+
+        .progress-bar-wrapper {
+            width: 100%;
+            background: #e6ece9;
+            height: 12px;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background-color: var(--danger);
+            transition: width .35s ease, background-color .35s ease;
+        }
+
+        .form-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        .card {
+            padding: 22px;
+            scroll-margin-top: 110px;
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--secondary);
+            font-size: 1.08rem;
+            font-weight: 850;
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-title i {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            display: inline-grid;
+            place-items: center;
+            color: var(--primary);
+            background: var(--primary-soft);
+        }
+
+        .section-help, .muted-note {
+            color: var(--text-muted);
+            font-size: 0.86rem;
+            margin: -4px 0 16px;
+        }
+
+        .form-group { margin-bottom: 14px; }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            color: #33443c;
+            font-weight: 750;
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 11px 13px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--text-dark);
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: border-color .2s, box-shadow .2s, background .2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: rgba(0,107,63,0.62);
+            box-shadow: 0 0 0 4px rgba(0,107,63,0.10);
+            background: white;
+        }
+
+        textarea.form-control { resize: vertical; min-height: 96px; }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .checklist-wrap {
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            background: white;
+        }
+
+        .checklist-scroll { overflow-x: auto; }
+
+        .checklist-table {
+            width: 100%;
+            min-width: 860px;
+            border-collapse: collapse;
+        }
+
+        .checklist-table th, .checklist-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: left;
+            vertical-align: middle;
+            font-size: 0.9rem;
+        }
+
+        .checklist-table th {
+            position: sticky;
+            top: 0;
+            background: #f1f7f4;
+            color: #28483a;
+            font-weight: 850;
+            z-index: 1;
+        }
+
+        .checklist-row:hover { background: #fbfdfc; }
+        .checklist-row strong { color: #21352d; }
+
+        .col-check { width: 54px; text-align: center !important; }
+        .col-na { width: 58px; text-align: center !important; }
+        .col-doc { width: 34%; }
+        .col-pag { width: 92px; }
+        .col-obs { width: 38%; }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .geo-item {
+            display: grid;
+            grid-template-columns: auto minmax(160px, 0.8fr) minmax(180px, 1fr);
+            gap: 12px;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            background: var(--surface-muted);
+            margin-bottom: 10px;
+        }
+
+        .app-block {
+            background: linear-gradient(180deg, #fbfdfc 0%, #f4faf7 100%);
+            border: 1px solid rgba(0,107,63,0.12);
+            border-left: 5px solid var(--primary);
+            padding: 16px;
+            margin-top: 14px;
+            border-radius: 16px;
+        }
+
+        .app-block-title {
+            font-weight: 850;
+            margin-bottom: 12px;
+            color: var(--primary-strong);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .btn {
+            appearance: none;
+            border: 0;
+            border-radius: 13px;
+            padding: 11px 15px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+        }
+
+        .btn:hover { transform: translateY(-1px); filter: brightness(0.98); }
+        .btn:active { transform: translateY(0); box-shadow: none; }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-secondary { background: var(--secondary); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-warning { background: var(--warning); color: #211a05; }
+        .btn-success { background: linear-gradient(135deg, var(--primary), #0f8f59); color: white; }
+
+        .history-list {
+            max-height: 220px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            margin-top: 10px;
+            background: white;
+        }
+
+        .history-item {
+            padding: 10px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+        }
+
+        .history-item:hover { background: var(--primary-soft); }
+        .history-search { margin-top: 10px; }
+
+        .report-card {
+            position: sticky;
+            top: calc(var(--header-height) + 20px);
+            padding: 18px;
+            min-width: 0;
+            max-height: calc(100vh - var(--header-height) - 42px);
+            overflow: auto;
+        }
+
+        .report-actions {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            background: rgba(255,255,255,0.92);
+            backdrop-filter: blur(12px);
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 14px;
+        }
+
+        #report-preview {
+            background: white;
+            padding: 42px;
+            border-radius: 16px;
+            border: 1px solid #e2e8e4;
+            min-height: 660px;
+            font-family: "Times New Roman", Times, serif;
+            color: black;
+            font-size: 12pt;
+            line-height: 1.5;
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.02);
+        }
+
+        #report-content[contenteditable="true"] {
+            outline: 2px dashed var(--primary);
+            outline-offset: 10px;
+            background: #fffdf2;
+            min-height: 250px;
+            border-radius: 8px;
+        }
+
+        .report-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid black;
+            padding-bottom: 10px;
+        }
+
+        .report-header h3 { font-size: 16pt; font-weight: bold; margin-bottom: 5px; }
+        .report-header h4 { font-size: 14pt; font-weight: bold; text-transform: uppercase; }
+
+        .report-p {
+            text-align: justify;
+            text-indent: 0;
+            margin: 0;
+        }
+
+        .report-list {
+            margin-left: 0;
+            padding-left: 0;
+            margin-top: 0;
+            margin-bottom: 0;
+            list-style-type: none;
+        }
+
+        .report-list li {
+            margin-bottom: 0;
+            text-align: justify;
+        }
+
+        .report-section-title {
+            font-size: 12pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-top: 25px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 3px;
+        }
+
+        .report-signature {
+            margin-top: 50px;
+            text-align: center;
+            page-break-inside: avoid;
+        }
+
+        @media (max-width: 1280px) {
+            .app-layout {
+                grid-template-columns: 240px minmax(0, 1fr);
+            }
+
+        }
+
+        @media (max-width: 920px) {
+            .app-header-inner {
+                grid-template-columns: auto 1fr;
+            }
+
+            .activity-badge {
+                grid-column: 1 / -1;
+                justify-self: start;
+            }
+
+            .app-layout {
+                grid-template-columns: 1fr;
+                padding: 16px;
+            }
+
+            .sidebar {
+                position: relative;
+                top: auto;
+                max-height: none;
+                overflow: visible;
+                padding-right: 0;
+            }
+
+            .step-nav {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .report-card {
+                grid-column: auto;
+            }
+
+            .form-row { grid-template-columns: 1fr; }
+
+            .geo-item {
+                grid-template-columns: auto 1fr;
+            }
+
+            .geo-item input[type="text"] {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .app-header-inner { padding: 14px 16px; }
+            .brand-mark { width: 42px; height: 42px; border-radius: 14px; }
+            .step-nav { grid-template-columns: 1fr; }
+            .card, .report-card, .side-card { border-radius: 15px; padding: 16px; }
+            #report-preview { padding: 24px 18px; }
+            .btn { width: 100%; }
+            .btn-group { flex-direction: column; }
+        }
+
+
+        .sidebar-actions {
+            margin-top: 10px;
+        }
+
+        .sidebar-actions .btn {
+            width: 100%;
+        }
+
+        .history-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .btn-icon {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border-radius: 10px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2500;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(15, 23, 42, 0.58);
+            backdrop-filter: blur(8px);
+        }
+
+        .modal-overlay.is-open {
+            display: flex;
+        }
+
+        .modal-card {
+            width: min(980px, 100%);
+            max-height: calc(100vh - 48px);
+            overflow: auto;
+            position: relative;
+            top: auto;
+        }
+
+        .modal-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .modal-title-row h2 {
+            margin: 0;
+            font-size: 1.05rem;
+            color: var(--secondary);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @media print {
+            @page { size: A4; margin: 18mm 16mm; }
+
+            html, body {
+                background: white !important;
+                color: black !important;
+                height: auto !important;
+                min-height: 0 !important;
+            }
+
+            .app-header,
+            .sidebar,
+            .form-stack,
+            .no-print,
+            .report-actions,
+            .progress-sticky,
+            .btn-group,
+            .history-section {
+                display: none !important;
+            }
+
+            .app-shell,
+            .app-layout,
+            .modal-overlay {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: none !important;
+                background: white !important;
+                backdrop-filter: none !important;
+            }
+
+            .report-card {
+                display: block !important;
+                position: static !important;
+                top: auto !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border: 0 !important;
+                box-shadow: none !important;
+                max-height: none !important;
+                overflow: visible !important;
+                background: white !important;
+                width: 100% !important;
+            }
+
+            .modal-card {
+                width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+
+            #report-preview {
+                display: block !important;
+                box-shadow: none !important;
+                border: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                min-height: 0 !important;
+                border-radius: 0 !important;
+                font-size: 12pt !important;
+                line-height: 1.45 !important;
+            }
+
+            #report-content {
+                display: block !important;
+            }
+
+            p, li {
+                orphans: 3;
+                widows: 3;
+            }
+
+            .report-header,
+            .report-section-title,
+            .report-signature {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+
+            .page-break { page-break-before: always; }
+        }
+
+    </style>
+</head>
+
+<body>
+    <div class="app-shell">
+        <header class="app-header">
+            <div class="app-header-inner">
+                <div class="brand-mark"><i class="fa-solid fa-leaf"></i></div>
+                <div class="brand-text">
+                    <h1>Superintendência Estadual do Meio Ambiente – SEMACE</h1>
+                    <p>Triagem de Processos Ambientais</p>
+                </div>
+                <div class="activity-badge" id="activity-badge">
+                    <i class="fa-solid fa-gem"></i> Código 08.00 — Extração Mineral
+                </div>
+            </div>
+        </header>
+
+        <main class="app-layout">
+            <aside class="sidebar">
+                <div class="progress-sticky">
+                    <div class="progress-container">
+                        <div class="progress-stats" id="progress-text">
+                            Checklist: 0/0 Concluídos (0%) | 0 Pendentes
+                        </div>
+                        <div class="progress-bar-wrapper">
+                            <div class="progress-bar-fill" id="progress-bar"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="side-card">
+                    <div class="nav-title">Etapas da Triagem</div>
+                    <nav class="step-nav">
+                        <a href="#sec-processo"><i class="fa-solid fa-folder-open"></i> Processo</a>
+                        <a href="#sec-checklist"><i class="fa-solid fa-list-check"></i> Checklist</a>
+                        <a href="#sec-geo"><i class="fa-solid fa-earth-americas"></i> Geo</a>
+                        <a href="#sec-hidro"><i class="fa-solid fa-droplet"></i> Recursos Hídricos</a>
+                        <a href="#sec-passivos"><i class="fa-solid fa-triangle-exclamation"></i> Outras Observações</a>
+                        <a href="#sec-responsavel"><i class="fa-solid fa-user-tie"></i> Responsável</a>
+                    </nav>
+                </div>
+
+                <div class="side-card" id="sec-acoes">
+                    <div class="nav-title"><i class="fa-solid fa-sliders"></i> Ações do Sistema</div>
+                    <div class="btn-group sidebar-actions">
+                        <button class="btn btn-success" id="btn-gerar"><i class="fa-solid fa-gears"></i> Gerar Despacho</button>
+                        <button class="btn btn-primary" id="btn-salvar-manual"><i class="fa-solid fa-floppy-disk"></i> Salvar Ficha</button>
+                        <button class="btn btn-warning" id="btn-limpar"><i class="fa-solid fa-trash-can"></i> Limpar Ficha</button>
+                        <button class="btn btn-secondary" id="btn-abrir-historico"><i class="fa-solid fa-clock-rotate-left"></i> Histórico Salvo</button>
+                    </div>
+                    <div class="btn-group sidebar-actions">
+                        <button class="btn btn-secondary" id="btn-exportar"><i class="fa-solid fa-file-export"></i> Exportar JSON</button>
+                        <button class="btn btn-secondary" id="btn-importar-trigger"><i class="fa-solid fa-file-import"></i> Importar JSON</button>
+                        <input type="file" id="file-import" style="display: none;" accept=".json">
+                    </div>
+                </div>
+            </aside>
+
+            <div class="no-print form-stack">
+                <section class="card" id="sec-processo">
+                    <div class="card-title"><i class="fa-solid fa-folder-open"></i> Dados Gerais do Processo</div>
+                    <p class="section-help">Preencha os dados essenciais que serão usados automaticamente no despacho técnico.</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="proc-interessado">Nome do Interessado / Empreendimento *</label>
+                            <input type="text" id="proc-interessado" class="form-control" placeholder="Ex: Mineração Vale Verde Ltda.">
+                        </div>
+                        <div class="form-group">
+                            <label for="proc-numero">Número do Processo *</label>
+                            <input type="text" id="proc-numero" class="form-control" placeholder="Ex: 0123456/2026">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="proc-grupo-atividade">Grupo de Atividade</label>
+                            <select id="proc-grupo-atividade" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="proc-atividade">Atividade</label>
+                            <select id="proc-atividade" class="form-control"></select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="proc-anterior">Licenças Anteriores Vinculadas (se houver)</label>
+                            <input type="text" id="proc-anterior" class="form-control" placeholder="Ex: Licença de Instalação Nº 45/2022">
+                        </div>
+                        <div class="form-group">
+                            <label for="proc-tipo">Tipo de Licenciamento</label>
+                            <select id="proc-tipo" class="form-control"></select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="proc-modalidade">Modalidade</label>
+                            <select id="proc-modalidade" class="form-control">
+                                <option value="Nenhuma" selected>Nenhuma</option>
+                                <option value="Regularização">Regularização</option>
+                                <option value="Renovação">Renovação</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="proc-subtipo">Subtipo Processo</label>
+                            <select id="proc-subtipo" class="form-control">
+                                <option value="Nenhuma" selected>Nenhuma</option>
+                                <option value="Com Licença Vencida">Com Licença Vencida</option>
+                                <option value="Sem Licença Anterior">Sem Licença Anterior</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card" id="sec-checklist">
+                    <div class="card-title"><i class="fa-solid fa-list-check"></i> Checklist Documental Obrigatório</div>
+                    <p class="section-help">Marque os documentos apresentados ou indique “N/A” quando o item não se aplicar ao caso.</p>
+                    <div class="checklist-wrap">
+                        <div class="checklist-scroll">
+                            <table class="checklist-table">
+                                <thead>
+                                    <tr>
+                                        <th class="col-check"><i class="fa-solid fa-check"></i></th>
+                                        <th class="col-na">N/A</th>
+                                        <th class="col-doc">Documento / Descrição</th>
+                                        <th class="col-pag">Pág.</th>
+                                        <th class="col-obs">Observações Técnicas</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="checklist-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                        <div class="form-group">
+                            <label for="obs-gerais-toggle">Possui Observações Gerais do Checklist?</label>
+                            <select id="obs-gerais-toggle" class="form-control">
+                                <option value="NÃO" selected>NÃO</option>
+                                <option value="SIM">SIM</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="obs-gerais-wrapper" style="display: none;">
+                            <label for="obs-gerais-texto">Texto das Observações Gerais</label>
+                            <textarea id="obs-gerais-texto" class="form-control" rows="4" placeholder="Insira observações complementares sobre a conferência documental..."></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card" id="sec-geo">
+                    <div class="card-title"><i class="fa-solid fa-earth-americas"></i> Análise Espacial por Geoprocessamento</div>
+                    <p class="section-help">Marque os itens onde houver sobreposição identificada e informe a unidade, quando aplicável.</p>
+                    <div id="geo-sobreposicoes-container"></div>
+
+                    <div style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                        <label style="font-weight: 750; font-size: 0.9rem; display:block; margin-bottom: 10px;">Bases Cartográficas Consultadas</label>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px;" id="bases-container"></div>
+                    </div>
+                </section>
+
+                <section class="card" id="sec-hidro">
+                    <div class="card-title"><i class="fa-solid fa-droplet"></i> Análise de Recursos Hídricos</div>
+                    <p class="section-help">Registre a presença de corpos hídricos e as APPs identificadas com base na Lei nº 12.651/2012.</p>
+                    <div class="form-group">
+                        <label for="hidro-identifica">Identificou recursos hídricos na área de estudo?</label>
+                        <select id="hidro-identifica" class="form-control">
+                            <option value="NÃO" selected>NÃO</option>
+                            <option value="SIM">SIM</option>
+                        </select>
+                    </div>
+
+                    <div id="hidro-subsecoes" style="display: none;">
+                        <div class="form-group">
+                            <label for="hidro-qtd">Quantidade de APPs Identificadas</label>
+                            <input type="number" id="hidro-qtd" class="form-control" min="0" value="0">
+                        </div>
+                        <div id="apps-dinamicas-wrapper"></div>
+                    </div>
+                </section>
+
+                <section class="card" id="sec-passivos">
+                    <div class="card-title"><i class="fa-solid fa-triangle-exclamation"></i> Outras Observações</div>
+                    <p class="section-help">Descreva outras observações, situações críticas, limitações ou informações técnicas relevantes para a triagem.</p>
+                    <div class="form-group">
+                        <textarea id="passivos-texto" class="form-control" rows="4" placeholder="Descreva outras observações, criticidades ou particularidades técnicas identificadas na poligonal..."></textarea>
+                    </div>
+                </section>
+
+                <section class="card" id="sec-responsavel">
+                    <div class="card-title"><i class="fa-solid fa-user-tie"></i> Responsável Técnico da Triagem</div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="resp-nome">Nome do Técnico</label>
+                            <input type="text" id="resp-nome" class="form-control" placeholder="">
+                        </div>
+                        <div class="form-group">
+                            <label for="resp-cargo">Cargo/Função</label>
+                            <input type="text" id="resp-cargo" class="form-control" placeholder="Ex: Articulador">
+                        </div>
+                    </div>
+                </section>
+
+
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="despacho-modal" aria-hidden="true">
+        <section class="report-card modal-card" id="sec-despacho" role="dialog" aria-modal="true" aria-labelledby="despacho-modal-title">
+            <div class="report-actions no-print">
+                <div class="modal-title-row">
+                    <h2 id="despacho-modal-title"><i class="fa-solid fa-file-lines"></i> Gerar Despacho</h2>
+                    <button class="btn btn-secondary modal-close" id="btn-fechar-despacho" type="button" title="Fechar janela"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="btn-group">
+                        <button class="btn btn-primary" id="btn-copiar"><i class="fa-solid fa-copy"></i> Copiar Texto Limpo</button>
+                        <button class="btn btn-warning" id="btn-editar-despacho"><i class="fa-solid fa-pen-to-square"></i> Editar Despacho</button>
+                        <button class="btn btn-danger" id="btn-resetar-edicao"><i class="fa-solid fa-rotate-left"></i> Resetar Edição</button>
+                        <button class="btn btn-secondary" id="btn-imprimir"><i class="fa-solid fa-print"></i> Imprimir Despacho</button>
+                    </div>
+                </div>
+
+                <div id="report-preview">
+                    <div class="report-header">
+                        <h3>DESPACHO TÉCNICO</h3>
+                        <h4>VERIFICAÇÃO DOCUMENTAL</h4>
+                    </div>
+                    <div id="report-content">
+                        <p style="text-align: center; color: #777; font-style: italic; margin-top: 50px;">
+                            Preencha os dados da triagem e clique em "Gerar Despacho" para consolidar o documento institucional.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+
+
+    <div class="modal-overlay" id="historico-modal" aria-hidden="true">
+        <section class="modal-card card history-modal-card" role="dialog" aria-modal="true" aria-labelledby="historico-modal-title">
+            <div class="modal-title-row no-print">
+                <h2 id="historico-modal-title"><i class="fa-solid fa-clock-rotate-left"></i> Histórico de Fichas Salvas</h2>
+                <button class="btn btn-secondary modal-close" id="btn-fechar-historico" type="button" title="Fechar janela"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="section-help">Consulte, carregue ou exclua fichas salvas localmente neste navegador.</p>
+            <input type="search" id="history-search" class="form-control history-search" placeholder="Buscar por processo, interessado, tipo de licença ou data...">
+            <div class="history-list" id="history-container"></div>
+        </section>
+    </div>
+
+    <script>
+/*******************************************************************************
+         * BASE DE CONFIGURAÇÃO INTERNA (Tipos de Licenciamento e Regras Documentais)
+         ******************************************************************************/
+        const CONFIG_LICENCIAMENTO = {
+            "tiposLicenciamento": [
+                {
+                    "tipo": "Licença Prévia e de Instalação — LPI",
+                    "sigla": "LPI",
+                    "documentos": [
+                        {"nome": "ANM", "descricao": "Documento comprobatório da área de extração junto à ANM (Título Minerário)."},
+                        {"nome": "Anotação de Responsabilidade Técnica (ART)", "descricao": "ART do responsável técnico."},
+                        {"nome": "Anuência do Município", "descricao": "Anuência do município atualizada declarando que o local e o tipo de empreendimento estão em conformidade com a legislação municipal."},
+                        {"nome": "Autorização do DNIT ou SOP", "descricao": "Autorização do DNIT ou SOP (Atestado de Viabilidade) se em Rodovia Federal ou Estadual."},
+                        {"nome": "Cadastro Técnico Federal (CTF)", "descricao": "Certificado de Regularidade no Cadastro Técnico Federal."},
+                        {"nome": "Comprovante de Endereço", "descricao": "Expedido nos últimos 60 dias."},
+                        {"nome": "Documentação do Interessado", "descricao": "Para Pessoa Física: CPF ou Pessoa Jurídica."},
+                        {"nome": "Matrícula do imóvel ou Certidão", "descricao": "Expedida pelo Cartório de Registro de Imóveis."},
+                        {"nome": "Memorial Descritivo", "descricao": "Assinado pelo responsável técnico, devendo descrever detalhadamente o empreendimento."},
+                        {"nome": "ME ou MEI", "descricao": "Documentação das microempresas e dos microempreendedores individuais."},
+                        {"nome": "Planta de Detalhe Geoambiental", "descricao": "Documento cartográfico contemplando a indicação da área total e de influência direta."},
+                        {"nome": "Planta de Situação", "descricao": "Apresentar a área requerida junto à ANM, devidamente georreferenciada."},
+                        {"nome": "Planta Georreferenciada", "descricao": "Em coordenadas UTM – DATUM SIRGAS 2000, informando limites e área."},
+                        {"nome": "Publicação", "descricao": "Publicação em jornal de grande circulação ou no Portal da Semace."},
+                        {"nome": "Registro no Cadastro Ambiental Rural (CAR)", "descricao": "Para empreendimentos em imóveis rurais."},
+                        {"nome": "Shapefile e arquivo para Google Earth", "descricao": "Apresentar arquivos SHP, SHX, DBF, PRJ e KML ou KMZ."}
+                    ]
+                },
+                {
+                    "tipo": "Licença de Operação — LO",
+                    "sigla": "LO",
+                    "documentos": [
+                        {"nome": "ANM", "descricao": "Documento comprobatório da área de extração junto à ANM (Título Minerário)."},
+                        {"nome": "Anuência do Município", "descricao": "Anuência do município atualizada."},
+                        {"nome": "Cadastro Técnico Federal (CTF)", "descricao": "Certificado de Regularidade no Cadastro Técnico Federal."},
+                        {"nome": "Comprovante de Endereço", "descricao": "Expedido nos últimos 60 dias."},
+                        {"nome": "Condicionantes", "descricao": "Documentos comprobatórios do cumprimento das condicionantes da licença anterior."},
+                        {"nome": "Documentação do Interessado", "descricao": "Para Pessoa Física ou Jurídica."},
+                        {"nome": "ME ou MEI", "descricao": "Documentação das microempresas e dos microempreendedores individuais."},
+                        {"nome": "Publicação", "descricao": "Publicação em jornal de grande circulação da solicitação da Licença."},
+                        {"nome": "Registro no Cadastro Ambiental Rural (CAR)", "descricao": "Para empreendimentos localizados em imóveis rurais."}
+                    ]
+                },
+                {
+                    "tipo": "Renovação de Licença de Operação — RENLO",
+                    "sigla": "RLO",
+                    "documentos": [
+                        {"nome": "ANM", "descricao": "Documento comprobatório da área de extração junto à ANM (Título Minerário)."},
+                        {"nome": "Anuência do Município", "descricao": "Anuência do município atualizada."},
+                        {"nome": "Cadastro Técnico Federal (CTF)", "descricao": "Certificado de Regularidade no Cadastro Técnico Federal."},
+                        {"nome": "Comprovante de Endereço", "descricao": "Expedido nos últimos 60 dias."},
+                        {"nome": "Condicionantes", "descricao": "Documentos comprobatórios do cumprimento das condicionantes da licença anterior."},
+                        {"nome": "Documentação do Interessado", "descricao": "Para Pessoa Física ou Jurídica."},
+                        {"nome": "ME ou MEI", "descricao": "Documentação das microempresas e dos microempreendedores individuais."},
+                        {"nome": "Publicação", "descricao": "Publicação em jornal de grande circulação da solicitação da Licença."},
+                        {"nome": "Registro no Cadastro Ambiental Rural (CAR)", "descricao": "Para empreendimentos localizados em imóveis rurais."}
+                    ]
+                },
+                {
+                    "tipo": "Regularização de Licença de Operação — REGLO",
+                    "sigla": "REGLO-LV",
+                    "documentos": [
+                        {"nome": "ANM", "descricao": "Documento comprobatório da área de extração junto à ANM (Título Minerário)."},
+                        {"nome": "Anuência do Município", "descricao": "Anuência do município atualizada."},
+                        {"nome": "Cadastro Técnico Federal (CTF)", "descricao": "Certificado de Regularidade no Cadastro Técnico Federal."},
+                        {"nome": "Comprovante de Endereço", "descricao": "Expedido nos últimos 60 dias."},
+                        {"nome": "Condicionantes", "descricao": "Documentos comprobatórios do cumprimento das condicionantes da licença anterior."},
+                        {"nome": "Documentação do Interessado", "descricao": "Para Pessoa Física ou Jurídica."},
+                        {"nome": "ME ou MEI", "descricao": "Documentação das microempresas e dos microempreendedores individuais."},
+                        {"nome": "Publicação", "descricao": "Publicação em jornal de grande circulação da solicitação da Licença."},
+                        {"nome": "Registro no Cadastro Ambiental Rural (CAR)", "descricao": "Para empreendimentos localizados em imóveis rurais."}
+                    ]
+                },
+                {
+                    "tipo": "Regularização de Licença Prévia e de Instalação — REGLPI",
+                    "sigla": "REGLPI",
+                    "documentos": [
+                        {"nome": "ANM", "descricao": "Documento comprobatório da área de extração junto à ANM (Título Minerário)."},
+                        {"nome": "Anotação de Responsabilidade Técnica (ART)", "descricao": "ART do responsável técnico."},
+                        {"nome": "Anuência do Município", "descricao": "Anuência do município atualizada."},
+                        {"nome": "Comprovante de Endereço", "descricao": "Expedido nos últimos 60 dias."},
+                        {"nome": "Documentação do Interessado", "descricao": "Para Pessoa Física (CPF) ou Pessoa Jurídica (CNPJ) atualizado."},
+                        {"nome": "Matrícula do imóvel ou Certidão", "descricao": "Expedida pelo Cartório de Registro de Imóveis."},
+                        {"nome": "Memorial Descritivo", "descricao": "Assinado pelo responsável técnico, devendo descrever detalhadamente o empreendimento."},
+                        {"nome": "ME ou MEI", "descricao": "Documentação das microempresas e dos microempreendedores individuais."},
+                        {"nome": "Planta de Detalhe Geoambiental", "descricao": "Documento cartográfico contemplando área total e área de influência direta."},
+                        {"nome": "Planta de Situação", "descricao": "Área requerida junto à ANM, devidamente georreferenciada."},
+                        {"nome": "Planta Georreferenciada", "descricao": "Em coordenadas UTM – DATUM SIRGAS 2000."},
+                        {"nome": "Publicação", "descricao": "Publicação em jornal de grande circulação ou no Portal da Semace."},
+                        {"nome": "Registro no Cadastro Ambiental Rural (CAR)", "descricao": "Para empreendimentos localizados em imóveis rurais."},
+                        {"nome": "Shapefile e arquivo para Google Earth", "descricao": "Arquivos SHP, SHX, DBF, PRJ e KML ou KMZ."}
+                    ]
+                }
+            ]
+        };
+
+
+        const CHECKLIST_INFRA_URBANISTICA_LAU = [
+            {
+                "nome": "Anotação de Responsabilidade Técnica (ART)",
+                "descricao": "ART da planta georreferenciada, designando os serviços de geoprocessamento/georreferenciamento; deve conter assinaturas do profissional e do contratante, estar paga ou baixada, e o profissional deve ser o mesmo da planta georreferenciada."
+            },
+            {
+                "nome": "Anuência do Município",
+                "descricao": "Anuência municipal atualizada declarando que o local e o tipo de empreendimento ou atividade estão em conformidade com a legislação municipal de uso e ocupação do solo, indicando obrigatoriamente se está em área urbana ou rural."
+            },
+            {
+                "nome": "Autorização do DNIT ou SOP",
+                "descricao": "Autorização/Atestado de Viabilidade do DNIT ou SOP, quando o empreendimento situar-se em rodovia federal ou estadual, respectivamente."
+            },
+            {
+                "nome": "Cadastro Técnico Federal (CTF)",
+                "descricao": "Certificado de Regularidade no Cadastro Técnico Federal de atividade potencialmente poluidora e/ou utilizadora de recursos naturais, emitido pelo IBAMA."
+            },
+            {
+                "nome": "Comprovante de Endereço",
+                "descricao": "Comprovante expedido nos últimos 60 dias, exceto fatura de cartão de crédito. Para pessoa jurídica, apresentar comprovante do proprietário, diretor ou representante legal; se não estiver em nome do interessado, anexar declaração de domicílio."
+            },
+            {
+                "nome": "Concepção Geral do Projeto e Memorial Descritivo",
+                "descricao": "Documento assinado pelo responsável técnico contendo descrição geral da área e entorno, atividades, objetivo, equipamentos, geração e destino de resíduos e efluentes, localização, acessos, processo construtivo, emissões atmosféricas e sonoras, sistema de abastecimento de água e sistema de esgotamento sanitário."
+            },
+            {
+                "nome": "Documentação do Interessado",
+                "descricao": "Para pessoa física: CPF e documento oficial com foto. Para pessoa jurídica: CNPJ atualizado, contrato social/estatuto/requerimento de empresário e documentos do responsável legal. Para entes públicos: CNPJ, ato de nomeação/posse, documento dos dirigentes e lei de criação. Incluir procuração e documentos quando houver representante."
+            },
+            {
+                "nome": "Levantamento Planialtimétrico",
+                "descricao": "Exigido quando o empreendimento se localizar em terrenos com desníveis topográficos, como serras úmidas, zona costeira ou situações similares."
+            },
+            {
+                "nome": "Matrícula do imóvel ou Certidão",
+                "descricao": "Matrícula ou certidão expedida pelo Cartório de Registro de Imóveis em nome do requerente, expedida e autenticada em até 90 dias. Quando aplicável, apresentar autorização do proprietário, contrato de arrendamento/locação, escritura/contrato de compra e venda, certidão negativa com comprovação de posse, certidão de ocupação da SPU, decreto de utilidade pública/interesse social, concessão, cessão de uso, título de domínio, doação, usucapião ou escritura de direitos hereditários."
+            },
+            {
+                "nome": "ME ou MEI",
+                "descricao": "Caso o interessado seja microempresa ou microempreendedor individual, apresentar CNPJ e FIC atualizados, conforme Resolução Coema nº 05/2019."
+            },
+            {
+                "nome": "Planta Georreferenciada",
+                "descricao": "Planta em coordenadas UTM, Datum SIRGAS 2000, da poligonal do imóvel, informando limites e área do terreno, localização do empreendimento/área de interferência, área de desmatamento quando houver, Reserva Legal, estruturas existentes/projetadas, recursos naturais e artificiais, bacia hidrográfica, APPs e indicação de áreas especiais."
+            },
+            {
+                "nome": "Projeto Arquitetônico Completo",
+                "descricao": "Projeto com plantas baixas cotadas, cortes cotados, fachadas, quadro de áreas completo com índices urbanísticos do município, destino final dos resíduos sólidos e memorial descritivo/justificativo, assinado e acompanhado da ART do responsável."
+            },
+            {
+                "nome": "Projeto Hidrossanitário",
+                "descricao": "Projeto das instalações hidrossanitárias elaborado conforme diretrizes da ABNT, acompanhado de memorial descritivo e de cálculo, teste de absorção do solo, indicação do nível do lençol freático, assinatura e ART."
+            },
+            {
+                "nome": "Publicação",
+                "descricao": "Publicação em jornal de grande circulação da solicitação da licença ou no Portal de Publicações da Semace, conforme modelo padrão disponibilizado."
+            },
+            {
+                "nome": "Registro no Cadastro Ambiental Rural (CAR)",
+                "descricao": "Para empreendimentos localizados em imóveis rurais, apresentar recibo de inscrição no Cadastro Ambiental Rural - CAR. Caso o recibo já tenha sido apresentado, anexar cópia."
+            },
+            {
+                "nome": "Shapefile e arquivo para exibição no Google Earth",
+                "descricao": "Apresentar shapefile (.SHP, .SHX, .DBF, .PRJ) e KML/KMZ informando limites e área do terreno, localização do empreendimento/área de interferência, área de desmatamento quando houver, Reserva Legal, estruturas internas existentes/projetadas, recursos naturais/artificiais, bacia hidrográfica e APPs. O shapefile deve estar em SIRGAS 2000, coordenadas UTM, Zona 24 Sul."
+            },
+            {
+                "nome": "Observações do Checklist",
+                "descricao": "Durante a análise, poderão ser solicitadas outras informações e/ou estudos específicos, caso o setor técnico julgue necessário. Quando a área estiver inserida total ou parcialmente em Unidade de Conservação ou zona de amortecimento, será exigida anuência da gerência da unidade."
+            }
+        ];
+
+
+        const checklistFromNomes = (itens) => itens.map((texto) => {
+            const partes = texto.split(" - ");
+            if (partes.length > 1) {
+                return { nome: partes.shift().trim(), descricao: partes.join(" - ").trim() };
+            }
+            return { nome: texto.trim(), descricao: texto.trim() };
+        });
+
+        const CHECKLIST_TRANSP_2603_LAC_NENHUMA_SEM_LICENCA = checklistFromNomes([
+            "Anotação de responsabilidade técnica (ART)",
+            "Anuência do Município atualizada",
+            "Comprovante de Endereço",
+            "Documentação do imóvel",
+            "Formulário Autodeclaratório - preenchido e assinado pelo representante legal",
+            "Memorial Descritivo atualizado, assinado pelo responsável técnico",
+            "ME ou MEI - as microempresas e os microempreendedores individuais",
+            "Para Pessoa Jurídica Cópia da Identificação de Pessoa Jurídica (CNPJ) atualizado",
+            "Planta Georreferenciada",
+            "Publicação",
+            "RCE – Apresentar o Relatório de Caracterização do Empreendimento (RCE) assinado",
+            "Shapefile e arquivo para exibição no Google Earth"
+        ]);
+
+        const CHECKLIST_TRANSP_2603_LAC_RENOVACAO = checklistFromNomes([
+            "Anotação de responsabilidade técnica (ART)",
+            "Comprovante de Endereço",
+            "Condicionantes - Apresentar documentos comprobatórios",
+            "Formulário Autodeclaratório - preenchido e assinado pelo representante legal",
+            "Memorial Descritivo atualizado, assinado pelo responsável técnico",
+            "ME ou MEI - as microempresas e os microempreendedores individuais",
+            "Para Pessoa Jurídica Cópia da Identificação de Pessoa Jurídica (CNPJ) atualizado",
+            "Planta Georreferenciada",
+            "Publicação",
+            "RCE – Apresentar o Relatório de Caracterização do Empreendimento (RCE) assinado",
+            "Shapefile e arquivo para exibição no Google Earth"
+        ]);
+
+        const CHECKLIST_TRANSP_LAU_NENHUMA = checklistFromNomes([
+            "Anotação de responsabilidade técnica (ART)",
+            "Anuência do Município atualizada",
+            "Comprovante de Endereço",
+            "Concepção geral do projeto e memorial descritivo",
+            "Documentação do imóvel",
+            "DOCUMENTAÇÃO DO INTERESSADO - Para Pessoa Física ou Jurídica",
+            "Levantamento Planialtimétrico",
+            "MEMORIAL DESCRITIVO assinado pelo responsável técnico",
+            "ME ou MEI - as microempresas e os microempreendedores individuais",
+            "Planta Georreferenciada",
+            "Projeto básico - completo com memorial descritivo/justificativo do empreendimento",
+            "Publicação",
+            "Registro no Cadastro Ambiental Rural – CAR",
+            "Shapefile"
+        ]);
+
+        const CHECKLIST_TRANSP_LAU_RENOVACAO = checklistFromNomes([
+            "Cadastro Técnico Federal – CTF",
+            "Comprovante de Endereço - expedido nos últimos 60 dias",
+            "Condicionantes - Apresentar documentos comprobatórios",
+            "DOCUMENTAÇÃO DO INTERESSADO - Para Pessoa Física ou Jurídica",
+            "ME ou MEI - as microempresas e os microempreendedores individuais",
+            "Publicação",
+            "Registro no Cadastro Ambiental Rural – CAR"
+        ]);
+
+        const CHECKLIST_TRANSP_LAU_REGULARIZACAO_SEM_LICENCA = checklistFromNomes([
+            "Anotação de responsabilidade técnica (ART)",
+            "Anuência do Município atualizada",
+            "Comprovante de Endereço",
+            "Concepção geral do projeto e memorial descritivo",
+            "Documentação do imóvel",
+            "DOCUMENTAÇÃO DO INTERESSADO - Para Pessoa Física ou Jurídica",
+            "Levantamento Planialtimétrico",
+            "MEMORIAL DESCRITIVO assinado pelo responsável técnico",
+            "ME ou MEI - as microempresas e os microempreendedores individuais",
+            "Planta Georreferenciada",
+            "Projeto básico - completo com memorial descritivo/justificativo do empreendimento",
+            "Publicação",
+            "Registro no Cadastro Ambiental Rural – CAR",
+            "Shapefile"
+        ]);
+
+        const CHECKLIST_TRANSP_LAU_REGULARIZACAO_LICENCA_VENCIDA = checklistFromNomes([
+            "Comprovante de Endereço - expedido nos últimos 60 dias",
+            "Condicionantes - Apresentar documentos comprobatórios",
+            "DOCUMENTAÇÃO DO INTERESSADO - Para Pessoa Física ou Jurídica",
+            "ME ou MEI - as microempresas e os microempreendedores individuais",
+            "Publicação"
+        ]);
+
+        const CONFIG_ATIVIDADES = {
+            grupos: [
+                {
+                    codigo: "08.00",
+                    nome: "Extração Mineral",
+                    atividades: [
+                        {
+                            codigo: "08.00",
+                            nome: "Extração Mineral",
+                            licencas: CONFIG_LICENCIAMENTO.tiposLicenciamento
+                        }
+                    ]
+                },
+                {
+                    codigo: "07.00",
+                    nome: "Construção Civil",
+                    atividades: [
+                        {
+                            codigo: "07.08",
+                            nome: "Hospitais",
+                            licencas: [
+                                {
+                                    tipo: "Licença Prévia e de Instalação — LPI",
+                                    sigla: "LPI",
+                                    documentos: [{"nome": "ART", "descricao": "ART do responsável técnico vinculada ao georreferenciamento da planta."}, {"nome": "Anuência do Município", "descricao": "Declara conformidade do empreendimento com uso e ocupação do solo."}, {"nome": "Autorização DNIT/SOP", "descricao": "Exigida para empreendimentos em rodovias federais ou estaduais."}, {"nome": "Cadastro Técnico Federal (CTF)", "descricao": "Certidão de regularidade emitida pelo IBAMA."}, {"nome": "Comprovante de Endereço", "descricao": "Comprovante recente do interessado ou representante legal."}, {"nome": "Concepção Geral e Memorial Descritivo", "descricao": "Descrição técnica geral e dos sistemas de abastecimento, tratamento (se for o caso) e esgotamento."}, {"nome": "Documentação do Interessado", "descricao": "Documentos pessoais ou societários do requerente."}, {"nome": "Levantamento Planialtimétrico", "descricao": "Exigido para terrenos com desníveis topográficos."}, {"nome": "Matrícula ou Certidão do Imóvel", "descricao": "Comprovação da posse ou propriedade do imóvel."}, {"nome": "Memorial de Resíduos da Construção Civil", "descricao": "Gerenciamento dos resíduos gerados na obra."}, {"nome": "ME ou MEI", "descricao": "Comprovação de enquadramento como microempresa ou MEI."}, {"nome": "Planta Georreferenciada", "descricao": "Planta em SIRGAS 2000 contendo área e elementos ambientais."}, {"nome": "Projeto Arquitetônico", "descricao": "Projeto com ART/RRT e detalhamento das edificações."}, {"nome": "Projeto Hidrossanitário", "descricao": "Projeto sanitário com memorial, cálculos e ART."}, {"nome": "Publicação", "descricao": "Publicação da solicitação da licença em meio oficial."}, {"nome": "Cadastro Ambiental Rural (CAR)", "descricao": "Obrigatório para imóveis localizados em zona rural."}, {"nome": "Shapefile e Google Earth", "descricao": "Arquivos SIG (.SHP, KML/KMZ) com delimitação da área."}]
+                                }
+                            ]
+                        }
+                    ]
+                }
+                ,
+                {
+                    codigo: "25.00",
+                    nome: "Infraestrutura Urbanística / Paisagística Códigos",
+                    atividades: [
+                        {
+                            codigo: "25.01",
+                            nome: "Áreas para Reassentamentos Humanos Urbanos - M",
+                            licencas: [{ tipo: "Licenciamento Ambiental Único - LAU", sigla: "LAU", documentos: CHECKLIST_INFRA_URBANISTICA_LAU }]
+                        },
+                        {
+                            codigo: "25.02",
+                            nome: "Implantação de Equipamentos Sociais - B",
+                            licencas: [{ tipo: "Licenciamento Ambiental Único - LAU", sigla: "LAU", documentos: CHECKLIST_INFRA_URBANISTICA_LAU }]
+                        },
+                        {
+                            codigo: "25.03",
+                            nome: "Projetos Urbanísticos/Paisagísticos diversos - M",
+                            licencas: [{ tipo: "Licenciamento Ambiental Único - LAU", sigla: "LAU", documentos: CHECKLIST_INFRA_URBANISTICA_LAU }]
+                        },
+                        {
+                            codigo: "25.04",
+                            nome: "Requalificação Urbana - M",
+                            licencas: [{ tipo: "Licenciamento Ambiental Único - LAU", sigla: "LAU", documentos: CHECKLIST_INFRA_URBANISTICA_LAU }]
+                        },
+                        {
+                            codigo: "25.05",
+                            nome: "Balneário - M",
+                            licencas: [{ tipo: "Licenciamento Ambiental Único - LAU", sigla: "LAU", documentos: CHECKLIST_INFRA_URBANISTICA_LAU }]
+                        },
+                        {
+                            codigo: "25.06",
+                            nome: "Pólo de Lazer - B",
+                            licencas: [{ tipo: "Licenciamento Ambiental Único - LAU", sigla: "LAU", documentos: CHECKLIST_INFRA_URBANISTICA_LAU }]
+                        },
+                        {
+                            codigo: "25.07",
+                            nome: "Implantação de Praça Pública, Ginásio Poliesportivo, Areninhas e Campo de Futebol - B",
+                            licencas: [{ tipo: "Licenciamento Ambiental Único - LAU", sigla: "LAU", documentos: CHECKLIST_INFRA_URBANISTICA_LAU }]
+                        },
+                        {
+                            codigo: "25.08",
+                            nome: "Estádio de Futebol - M",
+                            licencas: [{ tipo: "Licenciamento Ambiental Único - LAU", sigla: "LAU", documentos: CHECKLIST_INFRA_URBANISTICA_LAU }]
+                        }
+                    ]
+                },
+                {
+                    codigo: "26.00",
+                    nome: "Infraestrutura de Transporte e de Obras de Arte",
+                    atividades: [
+                        {
+                            codigo: "26.03",
+                            nome: "Passagem Molhada sem Barramento de Recurso Hídrico B",
+                            licencas: [
+                                { tipo: "Licença Ambiental por Adesão e Compromisso – LAC", sigla: "LAC", documentos: CHECKLIST_TRANSP_2603_LAC_NENHUMA_SEM_LICENCA },
+                                { tipo: "Licença Ambiental Única – LAU", sigla: "LAU", documentos: CHECKLIST_TRANSP_LAU_NENHUMA }
+                            ]
+                        },
+                        {
+                            codigo: "26.04",
+                            nome: "Passagem Molhada com Barramento de Recurso Hídrico B",
+                            licencas: [
+                                { tipo: "Licença Ambiental Única – LAU", sigla: "LAU", documentos: CHECKLIST_TRANSP_LAU_NENHUMA }
+                            ]
+                        }
+                    ]
+                }
+
+            ]
+        };
+
+        const LEGISLACOES_GEO = [
+            "Terras Indígenas (FUNAI) ou Quilombolas",
+            "Unidades de Conservação Municipal",
+            "Unidades de Conservação Estadual",
+            "Unidades de Conservação Federal",
+            "Projetos de Assentamento Rural (INCRA)",
+            "Mata Atlântica (IBGE 2011)",
+            "RPPN"
+        ];
+
+        const BASES_DISPONIVEIS = ["COGERH (2006)", "IPECE (2019)", "ZEEC (2021)", "SRH (2012)", "SNIRH", "IBGE (BDiA)"];
+
+        // Chave do localStorage
+        const STORAGE_KEY = "semace_triagem_data";
+        const STORAGE_DRAFT_KEY = "semace_triagem_draft";
+        const STORAGE_ORIGINAL_REPORT_KEY = "semace_triagem_original_report";
+
+        /*******************************************************************************
+         * INICIALIZAÇÃO DA APLICAÇÃO
+         ******************************************************************************/
+        document.addEventListener("DOMContentLoaded", () => {
+            initDropdown();
+            initGeoSobreposicoes();
+            initBasesCartograficas();
+            setupEventListeners();
+            loadFromStorage();
+            renderChecklist();
+            updateHistoryList();
+        });
+
+        // Configura Dropdowns de grupo, atividade e tipos de licença
+        function initDropdown() {
+            initGrupoAtividadeDropdown();
+            initAtividadeDropdown();
+            initTipoLicenciamentoDropdown();
+            updateActivityBadge();
+        }
+
+        function initGrupoAtividadeDropdown() {
+            const selectGrupo = document.getElementById("proc-grupo-atividade");
+            if (!selectGrupo) return;
+            const valorAtual = selectGrupo.value;
+            selectGrupo.innerHTML = "";
+            CONFIG_ATIVIDADES.grupos.forEach((grupo) => {
+                let opt = document.createElement("option");
+                opt.value = grupo.codigo;
+                opt.textContent = `${grupo.codigo} - ${grupo.nome}`;
+                selectGrupo.appendChild(opt);
+            });
+            if (valorAtual && CONFIG_ATIVIDADES.grupos.some(g => g.codigo === valorAtual)) {
+                selectGrupo.value = valorAtual;
+            }
+        }
+
+        function initAtividadeDropdown() {
+            const selectGrupo = document.getElementById("proc-grupo-atividade");
+            const selectAtividade = document.getElementById("proc-atividade");
+            if (!selectGrupo || !selectAtividade) return;
+            const grupo = CONFIG_ATIVIDADES.grupos.find(g => g.codigo === selectGrupo.value) || CONFIG_ATIVIDADES.grupos[0];
+            const valorAtual = selectAtividade.value;
+            selectAtividade.innerHTML = "";
+            grupo.atividades.forEach((atividade) => {
+                let opt = document.createElement("option");
+                opt.value = atividade.codigo;
+                opt.textContent = `${atividade.codigo} - ${atividade.nome}`;
+                selectAtividade.appendChild(opt);
+            });
+            if (valorAtual && grupo.atividades.some(a => a.codigo === valorAtual)) {
+                selectAtividade.value = valorAtual;
+            }
+        }
+
+        function initTipoLicenciamentoDropdown() {
+            const select = document.getElementById("proc-tipo");
+            if (!select) return;
+            const valorAtual = select.value;
+            const licencas = getCurrentLicencas();
+            select.innerHTML = "";
+            licencas.forEach((item, index) => {
+                let opt = document.createElement("option");
+                opt.value = index;
+                opt.textContent = item.tipo;
+                select.appendChild(opt);
+            });
+            if (valorAtual !== "" && Number(valorAtual) < licencas.length) {
+                select.value = valorAtual;
+            } else {
+                select.value = 0;
+            }
+        }
+
+        function getSelectedGrupoConfig() {
+            const codigoGrupo = document.getElementById("proc-grupo-atividade")?.value || "08.00";
+            return CONFIG_ATIVIDADES.grupos.find(g => g.codigo === codigoGrupo) || CONFIG_ATIVIDADES.grupos[0];
+        }
+
+        function getSelectedActivityConfig() {
+            const grupo = getSelectedGrupoConfig();
+            const codigoAtividade = document.getElementById("proc-atividade")?.value || grupo.atividades[0].codigo;
+            return grupo.atividades.find(a => a.codigo === codigoAtividade) || grupo.atividades[0];
+        }
+
+        function getCurrentLicencas() {
+            const atividade = getSelectedActivityConfig();
+            return atividade?.licencas || CONFIG_LICENCIAMENTO.tiposLicenciamento;
+        }
+
+        function getChecklistDocumentosAtual(tipoLicencaIdx) {
+            const atividade = getSelectedActivityConfig();
+            const licencas = getCurrentLicencas();
+            const licenca = licencas[tipoLicencaIdx] || licencas[0] || {};
+            const modalidade = document.getElementById("proc-modalidade")?.value || "Nenhuma";
+            const subtipo = document.getElementById("proc-subtipo")?.value || "Nenhuma";
+            const codigo = atividade?.codigo || "";
+            const sigla = licenca.sigla || "";
+
+            if (codigo === "26.03" && sigla === "LAC") {
+                if (modalidade === "Renovação" && subtipo === "Nenhuma") return CHECKLIST_TRANSP_2603_LAC_RENOVACAO;
+                if (modalidade === "Nenhuma" && subtipo === "Sem Licença Anterior") return CHECKLIST_TRANSP_2603_LAC_NENHUMA_SEM_LICENCA;
+                return CHECKLIST_TRANSP_2603_LAC_NENHUMA_SEM_LICENCA;
+            }
+
+            if ((codigo === "26.03" || codigo === "26.04") && sigla === "LAU") {
+                if (modalidade === "Renovação" && subtipo === "Nenhuma") return CHECKLIST_TRANSP_LAU_RENOVACAO;
+                if (modalidade === "Regularização" && subtipo === "Sem Licença Anterior") return CHECKLIST_TRANSP_LAU_REGULARIZACAO_SEM_LICENCA;
+                if (modalidade === "Regularização" && subtipo === "Com Licença Vencida") return CHECKLIST_TRANSP_LAU_REGULARIZACAO_LICENCA_VENCIDA;
+                if (modalidade === "Nenhuma" && subtipo === "Nenhuma") return CHECKLIST_TRANSP_LAU_NENHUMA;
+                return CHECKLIST_TRANSP_LAU_NENHUMA;
+            }
+
+            return licenca.documentos || [];
+        }
+
+        function updateActivityBadge() {
+            const badge = document.getElementById("activity-badge");
+            const atividade = getSelectedActivityConfig();
+            if (badge && atividade) {
+                badge.innerHTML = `<i class="fa-solid fa-gem"></i> Código ${sanitizeHtml(atividade.codigo)} — ${sanitizeHtml(atividade.nome)}`;
+            }
+        }
+
+        // Configura Lista de Sobreposições Espaciais
+        function initGeoSobreposicoes() {
+            const container = document.getElementById("geo-sobreposicoes-container");
+            container.innerHTML = "";
+            LEGISLACOES_GEO.forEach((item, index) => {
+                let div = document.createElement("div");
+                div.className = "geo-item";
+                div.innerHTML = `
+                    <input type="checkbox" id="geo-chk-${index}" class="geo-checkbox-trigger" data-index="${index}">
+                    <label for="geo-chk-${index}" style="font-size:0.85rem; font-weight:600;">${item}</label>
+                    <input type="text" id="geo-txt-${index}" class="form-control" placeholder="Nome da Unidade Identificada" disabled style="padding: 4px 8px; font-size:0.85rem;">
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Configura Seleção de Bases Cartográficas
+        function initBasesCartograficas() {
+            const container = document.getElementById("bases-container");
+            container.innerHTML = "";
+            BASES_DISPONIVEIS.forEach((base, index) => {
+                let label = document.createElement("label");
+                label.style.display = "flex";
+                label.style.alignItems = "center";
+                label.style.gap = "5px";
+                label.style.fontSize = "0.85rem";
+                label.innerHTML = `<input type="checkbox" class="base-chk" value="${base}"> ${base}`;
+                container.appendChild(label);
+            });
+        }
+
+        /*******************************************************************************
+         * MAPEAMENTO E CAPTURA DE DADOS DA TELA
+         ******************************************************************************/
+        function captureAppState() {
+            const selectedTypeIndex = document.getElementById("proc-tipo").value;
+            
+            // Documentos do checklist
+            const docRows = [];
+            document.querySelectorAll(".checklist-row").forEach(row => {
+                docRows.push({
+                    nome: row.dataset.nome,
+                    descricao: row.dataset.desc,
+                    checked: row.querySelector(".chk-doc").checked,
+                    na: row.querySelector(".chk-na").checked,
+                    pagina: row.querySelector(".txt-pag").value,
+                    observacao: row.querySelector(".txt-obs").value
+                });
+            });
+
+            // Sobreposições
+            const sobreposicoes = [];
+            document.querySelectorAll(".geo-checkbox-trigger").forEach(chk => {
+                const idx = chk.dataset.index;
+                sobreposicoes.push({
+                    tipo: LEGISLACOES_GEO[idx],
+                    marcado: chk.checked,
+                    unidade: document.getElementById(`geo-txt-${idx}`).value
+                });
+            });
+
+            // Bases
+            const basesMarcadas = [];
+            document.querySelectorAll(".base-chk:checked").forEach(chk => basesMarcadas.push(chk.value));
+
+            // APPs
+            const appBlocks = [];
+            document.querySelectorAll(".app-block-item").forEach(block => {
+                appBlocks.push({
+                    tipo: block.querySelector(".app-tipo").value,
+                    localizacao: block.querySelector(".app-loc") ? block.querySelector(".app-loc").value : "",
+                    tamanho: block.querySelector(".app-tam") ? block.querySelector(".app-tam").value : "",
+                    largura: block.querySelector(".app-larg") ? block.querySelector(".app-larg").value : "",
+                    inserido: block.querySelector(".app-ins").value
+                });
+            });
+
+            return {
+                timestamp: Date.now(),
+                interessado: document.getElementById("proc-interessado").value,
+                numeroProcesso: document.getElementById("proc-numero").value,
+                grupoAtividadeCodigo: document.getElementById("proc-grupo-atividade") ? document.getElementById("proc-grupo-atividade").value : "08.00",
+                atividadeCodigo: document.getElementById("proc-atividade") ? document.getElementById("proc-atividade").value : "08.00",
+                atividadeNome: getSelectedActivityConfig()?.nome || "Extração Mineral",
+                tipoLicencaIdx: selectedTypeIndex,
+                modalidade: document.getElementById("proc-modalidade") ? document.getElementById("proc-modalidade").value : "Nenhuma",
+                subtipoProcesso: document.getElementById("proc-subtipo") ? document.getElementById("proc-subtipo").value : "Nenhuma",
+                licencaAnterior: document.getElementById("proc-anterior").value,
+                documentos: docRows,
+                obsGeraisToggle: document.getElementById("obs-gerais-toggle").value,
+                obsGeraisTexto: document.getElementById("obs-gerais-texto").value,
+                sobreposicoes: sobreposicoes,
+                basesCartograficas: basesMarcadas,
+                hidroIdentifica: document.getElementById("hidro-identifica").value,
+                hidroQtd: document.getElementById("hidro-qtd").value,
+                apps: appBlocks,
+                passivosTexto: document.getElementById("passivos-texto").value,
+                despachoHtml: document.getElementById("report-content") ? document.getElementById("report-content").innerHTML : "",
+                despachoEditado: document.getElementById("report-content") ? document.getElementById("report-content").dataset.userEdited === "true" : false,
+                despachoOriginalHtml: document.getElementById("report-content") ? (document.getElementById("report-content").dataset.originalGenerated || localStorage.getItem(STORAGE_ORIGINAL_REPORT_KEY) || "") : "",
+                respNome: document.getElementById("resp-nome").value,
+                respCargo: document.getElementById("resp-cargo").value
+            };
+        }
+
+        function applyAppState(state) {
+            if (!state) return;
+            
+            document.getElementById("proc-interessado").value = state.interessado || "";
+            document.getElementById("proc-numero").value = state.numeroProcesso || "";
+            if (document.getElementById("proc-grupo-atividade")) {
+                document.getElementById("proc-grupo-atividade").value = state.grupoAtividadeCodigo || "08.00";
+                initAtividadeDropdown();
+            }
+            if (document.getElementById("proc-atividade")) {
+                document.getElementById("proc-atividade").value = state.atividadeCodigo || "08.00";
+                initTipoLicenciamentoDropdown();
+                updateActivityBadge();
+            }
+            document.getElementById("proc-tipo").value = state.tipoLicencaIdx || 0;
+            if (document.getElementById("proc-modalidade")) {
+                document.getElementById("proc-modalidade").value = state.modalidade || "Nenhuma";
+            }
+            if (document.getElementById("proc-subtipo")) {
+                document.getElementById("proc-subtipo").value = state.subtipoProcesso || "Nenhuma";
+            }
+            document.getElementById("proc-anterior").value = state.licencaAnterior || "";
+            
+            // Força renderização do checklist com base no estado salvo
+            renderChecklist(state.documentos);
+
+            document.getElementById("obs-gerais-toggle").value = state.obsGeraisToggle || "NÃO";
+            document.getElementById("obs-gerais-texto").value = state.obsGeraisTexto || "";
+            document.getElementById("obs-gerais-wrapper").style.display = (state.obsGeraisToggle === "SIM") ? "block" : "none";
+
+            // Sobreposições
+            if (state.sobreposições || state.sobreposicoes) {
+                const list = state.sobreposicoes || state.sobreposições;
+                list.forEach((item, idx) => {
+                    const chk = document.getElementById(`geo-chk-${idx}`);
+                    const txt = document.getElementById(`geo-txt-${idx}`);
+                    if(chk && txt) {
+                        chk.checked = item.marcado;
+                        txt.value = item.unidade || "";
+                        txt.disabled = !item.marcado;
+                    }
+                });
+            }
+
+            // Bases
+            document.querySelectorAll(".base-chk").forEach(chk => {
+                chk.checked = state.basesCartograficas ? state.basesCartograficas.includes(chk.value) : false;
+            });
+
+            // Hidrografia
+            document.getElementById("hidro-identifica").value = state.hidroIdentifica || "NÃO";
+            document.getElementById("hidro-subsecoes").style.display = (state.hidroIdentifica === "SIM") ? "block" : "none";
+            document.getElementById("hidro-qtd").value = state.hidroQtd || 0;
+
+            // Recriar Blocos de APP
+            rebuildAppBlocks(state.apps || []);
+
+            document.getElementById("passivos-texto").value = state.passivosTexto || "";
+            document.getElementById("resp-nome").value = state.respNome || "";
+            document.getElementById("resp-cargo").value = state.respCargo || "";
+
+            if (state.despachoHtml && document.getElementById("report-content")) {
+                const reportContent = document.getElementById("report-content");
+                reportContent.innerHTML = state.despachoHtml;
+                reportContent.dataset.userEdited = state.despachoEditado ? "true" : "false";
+                if (state.despachoOriginalHtml) {
+                    reportContent.dataset.originalGenerated = state.despachoOriginalHtml;
+                    localStorage.setItem(STORAGE_ORIGINAL_REPORT_KEY, state.despachoOriginalHtml);
+                }
+            }
+
+            calculateProgress();
+        }
+
+        /*******************************************************************************
+         * INTERFACES DINÂMICAS & RENDERIZADORES
+         ******************************************************************************/
+        function renderChecklist(savedDocs = null) {
+            const select = document.getElementById("proc-tipo");
+            const tbody = document.getElementById("checklist-tbody");
+            tbody.innerHTML = "";
+
+            if (!select.value) return;
+            
+            const localDocs = savedDocs || getChecklistDocumentosAtual(select.value);
+
+            localDocs.forEach((doc) => {
+                let row = document.createElement("tr");
+                row.className = "checklist-row";
+                row.dataset.nome = doc.nome;
+                row.dataset.desc = doc.descricao;
+
+                row.innerHTML = `
+                    <td class="col-check"><input type="checkbox" class="chk-doc" ${doc.checked ? 'checked' : ''}></td>
+                    <td class="col-na"><input type="checkbox" class="chk-na" ${doc.na ? 'checked' : ''}></td>
+                    <td class="col-doc"><strong>${sanitizeHtml(doc.nome)}</strong><br><small style="color:#6c757d;">${sanitizeHtml(doc.descricao)}</small></td>
+                    <td class="col-pag"><input type="text" class="form-control txt-pag" value="${sanitizeHtml(doc.pagina || '')}" style="padding:4px;"></td>
+                    <td class="col-obs"><input type="text" class="form-control txt-obs" value="${sanitizeHtml(doc.observacao || '')}" style="padding:4px;" placeholder="Observações do item"></td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            setupChecklistRowListeners();
+            calculateProgress();
+        }
+
+        function rebuildAppBlocks(appsData) {
+            const wrapper = document.getElementById("apps-dinamicas-wrapper");
+            wrapper.innerHTML = "";
+            appsData.forEach((app, index) => {
+                createAppBlockElement(index + 1, app);
+            });
+        }
+
+        function createAppBlockElement(id, data = null) {
+            const wrapper = document.getElementById("apps-dinamicas-wrapper");
+            const div = document.createElement("div");
+            div.className = "app-block app-block-item";
+            div.dataset.id = id;
+
+            const tipoValue = data ? data.tipo : "Rio/Drenagem";
+            const insValue = data ? data.inserido : "NÃO";
+
+            div.innerHTML = `
+                <div class="app-block-title">
+                    <span><i class="fa-solid fa-layer-group"></i> Área de Preservação Permanente (APP ${id})</span>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Tipo de Corpo Hídrico</label>
+                        <select class="form-control app-tipo">
+                            <option value="Rio/Drenagem" ${tipoValue === 'Rio/Drenagem' ? 'selected' : ''}>Rio / Drenagem</option>
+                            <option value="Açude/Lagoa" ${tipoValue === 'Açude/Lagoa' ? 'selected' : ''}>Açude / Lagoa</option>
+                        </select>
+                    </div>
+                    <div class="form-group app-conditional-field">
+                        </div>
+                    <div class="form-group">
+                        <label>Está inserido na APP?</label>
+                        <select class="form-control app-ins">
+                            <option value="NÃO" ${insValue === 'NÃO' ? 'selected' : ''}>NÃO</option>
+                            <option value="SIM" ${insValue === 'SIM' ? 'selected' : ''}>SIM</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+            wrapper.appendChild(div);
+            
+            const tipoSelect = div.querySelector(".app-tipo");
+            tipoSelect.addEventListener("change", () => updateAppConditionalFields(div, null));
+            updateAppConditionalFields(div, data);
+        }
+
+        function updateAppConditionalFields(blockElement, data = null) {
+            const tipo = blockElement.querySelector(".app-tipo").value;
+            const container = blockElement.querySelector(".app-conditional-field");
+            container.innerHTML = "";
+
+            if (tipo === "Rio/Drenagem") {
+                const val = data ? data.largura : "";
+                container.innerHTML = `
+                    <label>Largura do leito regular (metros)</label>
+                    <input type="number" class="form-control app-larg" value="${val}" min="0" placeholder="Ex: 15">
+                `;
+            } else {
+                const loc = data ? data.localizacao : "Rural";
+                const tam = data ? data.tamanho : "";
+                container.innerHTML = `
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div>
+                            <label>Localização</label>
+                            <select class="form-control app-loc">
+                                <option value="Rural" ${loc === 'Rural' ? 'selected' : ''}>Rural</option>
+                                <option value="Urbana" ${loc === 'Urbana' ? 'selected' : ''}>Urbana</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Espelho (ha)</label>
+                            <input type="number" step="0.01" class="form-control app-tam" value="${tam}" placeholder="Ex: 5">
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        /*******************************************************************************
+         * REGRAS DE NEGÓCIO: CÁLCULOS AUTOMÁTICOS & PROGRESSO
+         ******************************************************************************/
+        function calculateProgress() {
+            let totalValidos = 0;
+            let concluidos = 0;
+
+            document.querySelectorAll(".checklist-row").forEach(row => {
+                const chkDoc = row.querySelector(".chk-doc");
+                const chkNa = row.querySelector(".chk-na");
+
+                if (!chkNa.checked) {
+                    totalValidos++;
+                    if (chkDoc.checked) concluidos++;
+                }
+            });
+
+            const pendentes = totalValidos - concluidos;
+            const percentual = totalValidos > 0 ? Math.round((concluidos / totalValidos) * 100) : 0;
+
+            // Atualiza UI da barra de progresso
+            const pBar = document.getElementById("progress-bar");
+            const pText = document.getElementById("progress-text");
+
+            pBar.style.width = `${percentual}%`;
+            pText.textContent = `Checklist: ${concluidos}/${totalValidos} Concluídos (${percentual}%) | ${pendentes} Pendentes`;
+
+            // Tratamento de cor
+            pBar.style.backgroundColor = "var(--danger)";
+            if (percentual > 50 && percentual < 100) {
+                pBar.style.backgroundColor = "var(--warning)";
+            } else if (percentual === 100) {
+                pBar.style.backgroundColor = "var(--success)";
+            }
+        }
+
+        function calculateAppFramework(app) {
+            let appMetros = "Não mapeado";
+            let dispositivoLegal = "";
+
+            if (app.tipo === "Rio/Drenagem") {
+                const largura = parseFloat(app.largura) || 0;
+                if (largura < 10) { appMetros = "30 metros"; dispositivoLegal = "Art. 4º, inciso I, alínea 'a'"; }
+                else if (largura >= 10 && largura <= 50) { appMetros = "50 metros"; dispositivoLegal = "Art. 4º, inciso I, alínea 'b'"; }
+                else if (largura > 50 && largura <= 200) { appMetros = "100 metros"; dispositivoLegal = "Art. 4º, inciso I, alínea 'c'"; }
+                else if (largura > 200 && largura <= 600) { appMetros = "200 metros"; dispositivoLegal = "Art. 4º, inciso I, alínea 'd'"; }
+                else { appMetros = "500 metros"; dispositivoLegal = "Art. 4º, inciso I, alínea 'e'"; }
+            } else if (app.tipo === "Açude/Lagoa") {
+                if (app.localizacao === "Urbana") {
+                    appMetros = "30 metros";
+                    dispositivoLegal = "Art. 4º, inciso II, alínea 'b'";
+                } else {
+                    const tam = parseFloat(app.tamanho) || 0;
+                    if (tam <= 20) { appMetros = "50 metros"; dispositivoLegal = "Art. 4º, inciso II, alínea 'a' c/c Art. 4º, § 1º"; }
+                    else { appMetros = "100 metros"; dispositivoLegal = "Art. 4º, inciso II, alínea 'a'"; }
+                }
+            }
+            return { appMetros, dispositivoLegal };
+        }
+
+        /*******************************************************************************
+         * MOTOR DE GERAÇÃO DO DESPACHO TÉCNICO
+         ******************************************************************************/
+        function gerarDespachoTecnico() {
+            const state = captureAppState();
+            const tipoLicencaTexto = getCurrentLicencas()[state.tipoLicencaIdx]?.tipo || "";
+            const atividadeSelecionada = getSelectedActivityConfig();
+            const atividadeTexto = atividadeSelecionada ? `${atividadeSelecionada.codigo} — ${atividadeSelecionada.nome}` : "08.00 — Extração Mineral";
+            
+            // Validações Básicas Obrigatórias
+            if (!state.interessado || !state.numeroProcesso) {
+                alert("Erro: É obrigatório preencher o Nome do Interessado e o Número do Processo para gerar o despacho.");
+                return false;
+            }
+
+            let htmlDoc = "";
+
+            // 1. PRIMEIRO PARÁGRAFO: IDENTIFICAÇÃO DO PROCESSO
+            if (state.licencaAnterior && state.licencaAnterior.trim() !== "") {
+                htmlDoc += `<p class="report-p">No âmbito do processo em epígrafe, foi realizada análise técnica da documentação apresentada pelo interessado <strong>${sanitizeHtml(state.interessado)}</strong>, referente à solicitação de <strong>${sanitizeHtml(tipoLicencaTexto)}</strong>, para a atividade <strong>${sanitizeHtml(atividadeTexto)}</strong>, vinculada ao processo nº <strong>${sanitizeHtml(state.numeroProcesso)}</strong>, com licença anterior nº <strong>${sanitizeHtml(state.licencaAnterior)}</strong>, conforme checklist documental vigente da SEMACE.</p>`;
+            } else {
+                htmlDoc += `<p class="report-p">No âmbito do processo em epígrafe, foi realizada análise técnica da documentação apresentada pelo interessado <strong>${sanitizeHtml(state.interessado)}</strong>, referente à solicitação de <strong>${sanitizeHtml(tipoLicencaTexto)}</strong>, para a atividade <strong>${sanitizeHtml(atividadeTexto)}</strong>, vinculada ao processo nº <strong>${sanitizeHtml(state.numeroProcesso)}</strong>, conforme checklist documental vigente da SEMACE.</p>`;
+            }
+
+            // 2. SEGUNDO PARÁGRAFO: VERIFICAÇÃO DOCUMENTAL
+            let pendencias = [];
+            state.documentos.forEach((doc, idx) => {
+                if (!doc.na && !doc.checked) {
+                    pendencias.push(doc);
+                }
+            });
+
+            if (pendencias.length === 0) {
+                htmlDoc += `<p class="report-p">Com relação à documentação apresentada, procedeu-se à conferência dos itens constantes no checklist, conforme os critérios técnicos estabelecidos pela SEMACE. A análise resultou na identificação e registro das seguintes informações, que subsidiarão a avaliação técnica do processo em questão:</p>`;
+                htmlDoc += `<p class="report-p"><strong>(X) Todos os documentos obrigatórios foram apresentados de forma completa e encontram-se em conformidade com os requisitos estabelecidos.</strong></p>`;
+            } else {
+                htmlDoc += `<p class="report-p">Com relação à documentação apresentada, procedeu-se à conferência dos itens constantes no checklist, conforme os critérios técnicos estabelecidos pela SEMACE. A análise resultou na identificação de pendências documentais que impedem a completa instrução do processo, listadas sequencialmente a seguir:</p>`;
+                htmlDoc += `<ul class="report-list">`;
+                pendencias.forEach((item, index) => {
+                    const letra = String.fromCharCode(97 + (index % 26)); // Conversão alfabética (a, b, c...)
+                    let obsStr = (item.observacao && item.observacao.trim() !== "") ? `. <strong>Observações:</strong> ${sanitizeHtml(item.observacao)}` : "";
+                    htmlDoc += `<li>${letra}). <strong>${sanitizeHtml(item.nome)}</strong> - ${sanitizeHtml(item.descricao)}${obsStr};</li>`;
+                });
+                htmlDoc += `</ul>`;
+            }
+
+            // 3. TERCEIRO PARÁGRAFO: ENCAMINHAMENTO TÉCNICO DOCUMENTAL
+            htmlDoc += `<p class="report-p">Ante o exposto, a fim de viabilizar a continuidade da tramitação do presente processo de licenciamento ambiental, sugere-se:</p>`;
+            if (pendencias.length === 0) {
+                htmlDoc += `<p class="report-p"><strong>(X) A continuidade da análise técnica ambiental, considerando o atendimento ao checklist documental vigente.</strong></p>`;
+            } else {
+                htmlDoc += `<p class="report-p"><strong>(X) A continuidade da análise técnica ambiental, com elaboração e envio de ofício ao interessado solicitando o saneamento das pendências documentais supracitadas, considerando o atendimento parcial ao checklist documental vigente.</strong></p>`;
+            }
+
+            // 4. OBSERVAÇÕES GERAIS DO CHECKLIST
+            if (state.obsGeraisToggle === "SIM" && state.obsGeraisTexto && state.obsGeraisTexto.trim() !== "") {
+                htmlDoc += `<div class="report-section-title">Observações Gerais do Checklist</div>`;
+                htmlDoc += `<p class="report-p" style="white-space: pre-wrap;">${sanitizeHtml(state.obsGeraisTexto)}</p>`;
+            }
+
+            // 5. CAPÍTULO: ANÁLISE ESPACIAL POR GEOPROCESSAMENTO
+            htmlDoc += `<div class="report-section-title">Análise Espacial por Geoprocessamento</div>`;
+            htmlDoc += `<p class="report-p">No âmbito do presente processo de licenciamento ambiental, foi realizada análise espacial da área de intervenção proposta, por meio de ferramentas de geoprocessamento e consulta aos arquivos técnicos anexados ao Sistema NATUUR.</p>`;
+
+            // Lógica de Sobreposições
+            const marcadas = state.sobreposicoes.filter(s => s.marcado);
+            const naoMarcadas = state.sobreposicoes.filter(s => !s.marcado);
+
+            if (marcadas.length === 0) {
+                htmlDoc += `<p class="report-p">Destaca-se que não foram identificadas sobreposições diretas com Terras Indígenas, Unidades de Conservação de Proteção Integral ou Projetos de Assentamento no polígono fornecido, conforme os dados disponíveis até o momento.</p>`;
+            } else {
+                let textoSobreposicao = "Destaca-se que foi identificada sobreposição com ";
+                let arrMarcadasText = marcadas.map(m => `<strong>${sanitizeHtml(m.tipo)}</strong> (especificamente: <em>${sanitizeHtml(m.unidade || 'Não informada')}</em>)`);
+                textoSobreposicao += arrMarcadasText.join(", ");
+                
+                if (naoMarcadas.length > 0) {
+                    textoSobreposicao += ", e não foram identificadas sobreposições diretas com ";
+                    let arrNaoMarcadasText = naoMarcadas.map(n => sanitizeHtml(n.tipo));
+                    textoSobreposicao += arrNaoMarcadasText.join(", ");
+                }
+                textoSobreposicao += " no polígono fornecido, conforme os dados disponíveis até o momento.";
+                htmlDoc += `<p class="report-p">${textoSobreposicao}</p>`;
+            }
+
+            htmlDoc += `<p class="report-p">Entretanto, ressalta-se que a análise foi feita exclusivamente com base em dados secundários e remotos, estando sujeita a limitações cartográficas, temporais e de atualização das bases consultadas.</p>`;
+            htmlDoc += `<p class="report-p">Adicionalmente, foram utilizadas imagens de satélite via Google Earth Pro e elaborados mapas com base nos shapefiles fornecidos pelo empreendedor, sobrepostos a imagens georreferenciadas no software QGIS.</p>`;
+
+            // SEÇÃO: RECURSOS HÍDRICOS
+            let basesText = state.basesCartograficas.length > 0 ? state.basesCartograficas.join(", ") : "COGERH (2006), IPECE (2019)";
+            htmlDoc += `<div class="report-section-title">Análise de Recursos Hídricos</div>`;
+            htmlDoc += `<p class="report-p">Foram consultadas as seguintes bases de dados espaciais: ${basesText}.</p>`;
+            if (state.hidroIdentifica === "NÃO") {
+                htmlDoc += `<p class="report-p">A base hidrográfica adotada foi produzida por <strong>${basesText}</strong>. A partir dessa integração e interpretação dos dados, não foi identificada a presença de corpos hídricos na área de estudo.</p>`;
+            } else {
+                htmlDoc += `<p class="report-p">A partir dessa integração e interpretação dos dados, identificou-se a presença de corpos hídricos na área de estudo, com delimitação das respectivas faixas marginals de preservação permanente.</p>`;
+                
+                state.apps.forEach((app, i) => {
+                    const framework = calculateAppFramework(app);
+                    let paramCorpo = app.tipo === "Rio/Drenagem" ? `largura aproximada de ${app.largura || 0}m` : `área de espelho d'água de ${app.tamanho || 0} ha`;
+                    
+                    htmlDoc += `<p class="report-p">A <strong>APP ${i+1}</strong> está associada a um corpo hídrico do tipo <strong>${app.tipo}</strong> (${paramCorpo}), situado em zona ${app.localizacao || 'não informada'}. As faixas marginais deste curso d'água natural estabelecem uma faixa de preservação permanente de aproximadamente <strong>${framework.appMetros}</strong>, em estrita conformidade com o <strong>${framework.dispositivoLegal} da Lei nº 12.651/2012</strong>.</p>`;
+                    htmlDoc += `<p class="report-p">O empreendimento <strong>${app.inserido === 'SIM' ? 'ESTÁ' : 'NÃO ESTÁ'}</strong> inserido em Área de Preservação Permanente (APP) associada ao referido recurso hídrico.</p>`;
+                });
+
+                htmlDoc += `<p class="report-p">Entretanto, ressalta-se que a análise foi feita exclusivamente com base em dados secundários e remotos, estando sujeita a limitações cartográficas, temporais e de atualização das bases consultadas.</p>`;
+            }
+
+            // 6. PASSIVOS AMBIENTAIS OU PARTICULARIDADES
+            if (state.passivosTexto && state.passivosTexto.trim() !== "") {
+                htmlDoc += `<div class="report-section-title">Outras Observações</div>`;
+                htmlDoc += `<p class="report-p" style="white-space: pre-wrap;">${sanitizeHtml(state.passivosTexto)}</p>`;
+            }
+
+            // 7. CAPÍTULO FINAL: CONCLUSÕES
+            htmlDoc += `<div class="report-section-title">Conclusões</div>`;
+            htmlDoc += `<p class="report-p">Assim, recomenda-se que, a critério técnico, a análise seja complementada por vistoria in loco, com o objetivo de validar os elementos identificados por sensoriamento remoto e verificar a eventual presença de Áreas Legalmente Protegidas não mapeadas.</p>`;
+            htmlDoc += `<p class="report-p">A inclusão dessas informações no mapa geoambiental do processo contribui para uma tomada de decisão mais robusta e contextualizada.</p>`;
+            htmlDoc += `<p class="report-p">Ressalta-se que o mapa em questão encontra-se anexado aos autos como documento complementar, com a finalidade de orientar tecnicamente a continuidade da análise do processo de regularização da atividade minerária.</p>`;
+            htmlDoc += `<p class="report-p">Considerando o exposto, sugere-se o redirecionamento do processo ao técnico responsável pela análise ambiental da atividade em questão, para continuidade da instrução processual.</p>`;
+
+            // 8. DATA AUTOMÁTICA
+            const dataAtual = new Date();
+            const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+            const dataFormatada = `Fortaleza, ${dataAtual.getDate()} de ${meses[dataAtual.getMonth()]} de ${dataAtual.getFullYear()}.`;
+            htmlDoc += `<p class="report-p" style="margin-top:40px; text-align:right;">${dataFormatada}</p>`;
+
+            // 9. ASSINATURA TÉCNICA
+            const nomeTecnico = state.respNome || "(Nome do Técnico)";
+            const cargoTecnico = state.respCargo || "(Cargo/Função)";
+            htmlDoc += `
+                <div class="report-signature">
+                    <p>Atenciosamente,</p><br><br>
+                    <p><strong>${sanitizeHtml(nomeTecnico)}</strong></p>
+                    <p>${sanitizeHtml(cargoTecnico)}</p>
+                </div>
+            `;
+
+            const reportContent = document.getElementById("report-content");
+            const manterEdicaoManual = reportContent && reportContent.dataset.userEdited === "true" && reportContent.innerText.trim().length > 0;
+            if (reportContent) {
+                reportContent.dataset.originalGenerated = htmlDoc;
+                localStorage.setItem(STORAGE_ORIGINAL_REPORT_KEY, htmlDoc);
+                if (!manterEdicaoManual) {
+                    reportContent.innerHTML = htmlDoc;
+                    reportContent.dataset.userEdited = "false";
+                }
+                reportContent.setAttribute("contenteditable", "false");
+            }
+            const btnEditar = document.getElementById("btn-editar-despacho");
+            if (btnEditar) btnEditar.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Editar Despacho';
+            
+            // Auto salvar ao gerar relatório válido
+            saveToStorage(false); 
+            return true;
+        }
+
+        /*******************************************************************************
+         * EVENT LISTENERS E GERENCIAMENTO DE INTERAÇÃO
+         ******************************************************************************/
+        function setupEventListeners() {
+            // Dropdowns de grupo, atividade e tipo de licença mudam o checklist
+            document.getElementById("proc-grupo-atividade").addEventListener("change", () => {
+                initAtividadeDropdown();
+                initTipoLicenciamentoDropdown();
+                updateActivityBadge();
+                renderChecklist();
+            });
+            document.getElementById("proc-atividade").addEventListener("change", () => {
+                initTipoLicenciamentoDropdown();
+                updateActivityBadge();
+                renderChecklist();
+            });
+            document.getElementById("proc-tipo").addEventListener("change", () => renderChecklist());
+            if (document.getElementById("proc-modalidade")) {
+                document.getElementById("proc-modalidade").addEventListener("change", () => renderChecklist());
+            }
+            if (document.getElementById("proc-subtipo")) {
+                document.getElementById("proc-subtipo").addEventListener("change", () => renderChecklist());
+            }
+
+            // Observações Gerais Toggle
+            document.getElementById("obs-gerais-toggle").addEventListener("change", (e) => {
+                document.getElementById("obs-gerais-wrapper").style.display = (e.target.value === "SIM") ? "block" : "none";
+            });
+
+            // Recursos Hídricos Toggle
+            document.getElementById("hidro-identifica").addEventListener("change", (e) => {
+                document.getElementById("hidro-subsecoes").style.display = (e.target.value === "SIM") ? "block" : "none";
+                if(e.target.value === "SIM" && document.getElementById("hidro-qtd").value == 0) {
+                    document.getElementById("hidro-qtd").value = 1;
+                    triggerAppBlockDuplication();
+                }
+            });
+
+            // Quantidade de APPs
+            document.getElementById("hidro-qtd").addEventListener("input", triggerAppBlockDuplication);
+
+            // Botões do Sistema
+            document.getElementById("btn-gerar").addEventListener("click", () => abrirModalDespacho(true));
+            document.getElementById("btn-salvar-manual").addEventListener("click", () => {
+                saveToStorage(true);
+            });
+            document.getElementById("btn-limpar").addEventListener("click", limparFormulario);
+            document.getElementById("btn-copiar").addEventListener("click", copiarTextoRelatorio);
+            document.getElementById("btn-editar-despacho").addEventListener("click", toggleEdicaoDespacho);
+            const btnResetarEdicao = document.getElementById("btn-resetar-edicao");
+            if (btnResetarEdicao) btnResetarEdicao.addEventListener("click", resetarEdicaoDespacho);
+            document.getElementById("btn-imprimir").addEventListener("click", () => window.print());
+            const btnAbrirHistorico = document.getElementById("btn-abrir-historico");
+            if (btnAbrirHistorico) btnAbrirHistorico.addEventListener("click", abrirModalHistorico);
+            
+            const navGerarDespacho = document.getElementById("nav-gerar-despacho");
+            if (navGerarDespacho) {
+                navGerarDespacho.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    abrirModalDespacho(true);
+                });
+            }
+            const btnFecharDespacho = document.getElementById("btn-fechar-despacho");
+            if (btnFecharDespacho) btnFecharDespacho.addEventListener("click", fecharModalDespacho);
+            const despachoModal = document.getElementById("despacho-modal");
+            if (despachoModal) {
+                despachoModal.addEventListener("click", (e) => {
+                    if (e.target === despachoModal) fecharModalDespacho();
+                });
+            }
+            const btnFecharHistorico = document.getElementById("btn-fechar-historico");
+            if (btnFecharHistorico) btnFecharHistorico.addEventListener("click", fecharModalHistorico);
+            const historicoModal = document.getElementById("historico-modal");
+            if (historicoModal) {
+                historicoModal.addEventListener("click", (e) => {
+                    if (e.target === historicoModal) fecharModalHistorico();
+                });
+            }
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    fecharModalDespacho();
+                    fecharModalHistorico();
+                }
+            });
+
+            // Busca no histórico de fichas salvas
+            document.getElementById("history-search").addEventListener("input", updateHistoryList);
+
+            // Importar / Exportar Arquivos
+            document.getElementById("btn-exportar").addEventListener("click", exportarJson);
+            document.getElementById("btn-importar-trigger").addEventListener("click", () => document.getElementById("file-import").click());
+            document.getElementById("file-import").addEventListener("change", importarJson);
+
+            // Ouvintes para Inputs das Sobreposições
+            document.addEventListener("change", (e) => {
+                if (e.target.classList.contains("geo-checkbox-trigger")) {
+                    const idx = e.target.dataset.index;
+                    const txt = document.getElementById(`geo-txt-${idx}`);
+                    txt.disabled = !e.target.checked;
+                    if(!e.target.checked) txt.value = "";
+                }
+            });
+
+            // Mudanças em geral disparam autosave no LocalStorage
+            const autoSaveDebounce = debounce(() => saveToStorage(false), 1000);
+            document.querySelector(".no-print").addEventListener("input", autoSaveDebounce);
+            document.querySelector(".no-print").addEventListener("change", autoSaveDebounce);
+            document.getElementById("report-content").addEventListener("input", autoSaveDebounce);
+        }
+
+        function setupChecklistRowListeners() {
+            document.querySelectorAll(".checklist-row").forEach(row => {
+                const chkDoc = row.querySelector(".chk-doc");
+                const chkNa = row.querySelector(".chk-na");
+
+                chkDoc.addEventListener("change", () => {
+                    if (chkDoc.checked) chkNa.checked = false;
+                    calculateProgress();
+                });
+
+                chkNa.addEventListener("change", () => {
+                    if (chkNa.checked) chkDoc.checked = false;
+                    calculateProgress();
+                });
+            });
+        }
+
+        function triggerAppBlockDuplication() {
+            const qtd = parseInt(document.getElementById("hidro-qtd").value) || 0;
+            const currentBlocks = document.querySelectorAll(".app-block-item");
+            const wrapper = document.getElementById("apps-dinamicas-wrapper");
+
+            if (qtd === currentBlocks.length) return;
+
+            if (qtd < currentBlocks.length) {
+                // Remove excedentes
+                for (let i = currentBlocks.length; i > qtd; i--) {
+                    currentBlocks[i - 1].remove();
+                }
+            } else {
+                // Adiciona novos
+                for (let i = currentBlocks.length + 1; i <= qtd; i++) {
+                    createAppBlockElement(i);
+                }
+            }
+        }
+
+        /*******************************************************************************
+         * PERSISTÊNCIA LOCAL (LOCALSTORAGE) E HISTÓRICO
+         ******************************************************************************/
+        function saveToStorage(manual = false) {
+            const state = captureAppState();
+            let history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            
+            if (manual) {
+                // Cada clique em "Salvar Ficha" cria uma nova entrada independente no histórico.
+                // O autosave fica separado para não sobrescrever fichas já salvas anteriormente.
+                state.timestamp = Date.now();
+                history.unshift(state);
+                if (history.length > 20) history = history.slice(0, 20);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+                localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify(state));
+                updateHistoryList();
+                alert("Ficha de triagem salva no histórico local com sucesso!");
+            } else {
+                // Autosave apenas preserva o rascunho atual, sem criar ou sobrescrever entradas do histórico.
+                localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify(state));
+            }
+        }
+
+        function createStateComparisonKey(state) {
+            const clone = JSON.parse(JSON.stringify(state || {}));
+            delete clone.timestamp;
+            return JSON.stringify(clone);
+        }
+
+        function loadFromStorage() {
+            const draft = JSON.parse(localStorage.getItem(STORAGE_DRAFT_KEY)) || null;
+            const history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            if (draft) {
+                applyAppState(draft);
+            } else if (history.length > 0) {
+                applyAppState(history[0]);
+            }
+        }
+
+        function updateHistoryList() {
+            const history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            const container = document.getElementById("history-container");
+            const searchInput = document.getElementById("history-search");
+            const termoBusca = searchInput ? searchInput.value.trim().toLowerCase() : "";
+            container.innerHTML = "";
+
+            if (history.length === 0) {
+                container.innerHTML = `<div style="padding:10px; font-size:0.8rem; color:#777; text-align:center;">Nenhuma ficha salva no histórico.</div>`;
+                return;
+            }
+
+            const resultados = history
+                .map((state, index) => ({ state, index }))
+                .filter(({ state }) => {
+                    if (!termoBusca) return true;
+                    const date = new Date(state.timestamp);
+                    const grupoHistorico = CONFIG_ATIVIDADES.grupos.find(g => g.codigo === (state.grupoAtividadeCodigo || "08.00")) || CONFIG_ATIVIDADES.grupos[0];
+                    const atividadeHistorica = grupoHistorico.atividades.find(a => a.codigo === (state.atividadeCodigo || "08.00")) || grupoHistorico.atividades[0];
+                    const tipoTexto = (atividadeHistorica.licencas || CONFIG_LICENCIAMENTO.tiposLicenciamento)[state.tipoLicencaIdx]?.tipo || "";
+                    const textoPesquisavel = [
+                        state.numeroProcesso || "",
+                        state.interessado || "",
+                        `${atividadeHistorica.codigo} ${atividadeHistorica.nome}`,
+                        tipoTexto,
+                        state.licencaAnterior || "",
+                        date.toLocaleDateString(),
+                        date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+                    ].join(" ").toLowerCase();
+                    return textoPesquisavel.includes(termoBusca);
+                });
+
+            if (resultados.length === 0) {
+                container.innerHTML = `<div style="padding:10px; font-size:0.8rem; color:#777; text-align:center;">Nenhuma ficha encontrada para a busca informada.</div>`;
+                return;
+            }
+
+            resultados.forEach(({ state, index }) => {
+                const date = new Date(state.timestamp);
+                const dateStr = `${date.toLocaleDateString()} ${date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+                const procName = state.numeroProcesso || "Sem número";
+                const interName = state.interessado ? state.interessado.substring(0, 20) + "..." : "Sem interessado";
+
+                let div = document.createElement("div");
+                div.className = "history-item";
+                div.innerHTML = `
+                    <span><strong>${sanitizeHtml(procName)}</strong> (${sanitizeHtml(interName)}) <br> <small style="color:#6c757d;">${sanitizeHtml(dateStr)}</small></span>
+                    <span class="history-actions">
+                        <button class="btn btn-primary" style="padding:2px 8px; font-size:0.75rem;" onclick="loadHistoryIndex(${index})">Carregar</button>
+                        <button class="btn btn-danger btn-icon" title="Excluir ficha" aria-label="Excluir ficha" onclick="deleteHistoryIndex(${index})"><i class="fa-solid fa-trash-can"></i></button>
+                    </span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        window.loadHistoryIndex = function(index) {
+            const history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            if (history[index]) {
+                if(confirm("Deseja carregar a ficha selecionada? Os dados atuais não salvos serão substituídos.")) {
+                    applyAppState(history[index]);
+                    fecharModalHistorico();
+                    alert("Ficha carregada com sucesso! Clique em 'Gerar Despacho' para atualizar o relatório.");
+                }
+            }
+        };
+
+        window.deleteHistoryIndex = function(index) {
+            const history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            if (!history[index]) return;
+            if (confirm("Deseja excluir esta ficha do histórico?")) {
+                history.splice(index, 1);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+                updateHistoryList();
+            }
+        };
+
+        function abrirModalDespacho(gerarAntes = false) {
+            if (gerarAntes && gerarDespachoTecnico() === false) {
+                return;
+            }
+            const modal = document.getElementById("despacho-modal");
+            if (!modal) return;
+            modal.classList.add("is-open");
+            modal.setAttribute("aria-hidden", "false");
+        }
+
+        function fecharModalDespacho() {
+            const modal = document.getElementById("despacho-modal");
+            if (!modal) return;
+            modal.classList.remove("is-open");
+            modal.setAttribute("aria-hidden", "true");
+        }
+
+        function abrirModalHistorico() {
+            updateHistoryList();
+            const modal = document.getElementById("historico-modal");
+            if (!modal) return;
+            modal.classList.add("is-open");
+            modal.setAttribute("aria-hidden", "false");
+            const campoBusca = document.getElementById("history-search");
+            if (campoBusca) setTimeout(() => campoBusca.focus(), 80);
+        }
+
+        function fecharModalHistorico() {
+            const modal = document.getElementById("historico-modal");
+            if (!modal) return;
+            modal.classList.remove("is-open");
+            modal.setAttribute("aria-hidden", "true");
+        }
+
+        function resetarEdicaoDespacho() {
+            const content = document.getElementById("report-content");
+            if (!content) return;
+            const original = content.dataset.originalGenerated || localStorage.getItem(STORAGE_ORIGINAL_REPORT_KEY) || "";
+            if (!original) {
+                alert("Ainda não existe um despacho gerado para restaurar.");
+                return;
+            }
+            if (confirm("Deseja descartar a edição manual e voltar ao texto gerado automaticamente?")) {
+                content.innerHTML = original;
+                content.dataset.userEdited = "false";
+                content.setAttribute("contenteditable", "false");
+                const btn = document.getElementById("btn-editar-despacho");
+                if (btn) btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Editar Despacho';
+                saveToStorage(false);
+            }
+        }
+
+        function limparFormulario() {
+            if (confirm("Tem certeza que deseja limpar todos os campos da ficha atual?")) {
+                document.getElementById("proc-interessado").value = "";
+                document.getElementById("proc-numero").value = "";
+                if (document.getElementById("proc-grupo-atividade")) {
+                    document.getElementById("proc-grupo-atividade").value = "08.00";
+                    initAtividadeDropdown();
+                    initTipoLicenciamentoDropdown();
+                    updateActivityBadge();
+                }
+                document.getElementById("proc-tipo").value = 0;
+                document.getElementById("proc-anterior").value = "";
+                document.getElementById("obs-gerais-toggle").value = "NÃO";
+                document.getElementById("obs-gerais-texto").value = "";
+                document.getElementById("obs-gerais-wrapper").style.display = "none";
+                document.getElementById("hidro-identifica").value = "NÃO";
+                document.getElementById("hidro-subsecoes").style.display = "none";
+                document.getElementById("hidro-qtd").value = 0;
+                document.getElementById("apps-dinamicas-wrapper").innerHTML = "";
+                document.getElementById("passivos-texto").value = "";
+
+                document.querySelectorAll(".geo-checkbox-trigger").forEach(chk => {
+                    chk.checked = false;
+                    const idx = chk.dataset.index;
+                    const txt = document.getElementById(`geo-txt-${idx}`);
+                    txt.value = "";
+                    txt.disabled = true;
+                });
+
+                document.querySelectorAll(".base-chk").forEach(chk => chk.checked = false);
+
+                renderChecklist();
+                const reportContentLimpo = document.getElementById("report-content");
+                reportContentLimpo.innerHTML = `
+                    <p style="text-align: center; color: #777; font-style: italic; margin-top: 50px;">
+                        Ficha limpa. Preencha os dados e gere um novo despacho.
+                    </p>
+                `;
+                reportContentLimpo.dataset.userEdited = "false";
+                reportContentLimpo.dataset.originalGenerated = "";
+                localStorage.removeItem(STORAGE_ORIGINAL_REPORT_KEY);
+                saveToStorage(false);
+            }
+        }
+
+        function toggleEdicaoDespacho() {
+            const content = document.getElementById("report-content");
+            const btn = document.getElementById("btn-editar-despacho");
+            const editando = content.getAttribute("contenteditable") === "true";
+
+            if (editando) {
+                content.setAttribute("contenteditable", "false");
+                content.dataset.userEdited = "true";
+                btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Editar Despacho';
+                saveToStorage(false);
+                alert("Edição do Despacho Técnico finalizada e mantida na ficha atual.");
+            } else {
+                content.setAttribute("contenteditable", "true");
+                content.focus();
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Concluir Edição';
+            }
+        }
+
+        /*******************************************************************************
+         * EXPORTAÇÃO, IMPORTAÇÃO E UTILITÁRIOS
+         ******************************************************************************/
+        function exportarJson() {
+            const state = captureAppState();
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+            const downloadAnchor = document.createElement('a');
+            const numProc = state.numeroProcesso ? state.numeroProcesso.replace(/\//g, "-") : "triagem";
+            
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `SEMACE_Triagem_${numProc}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importarJson(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsedData = JSON.parse(evt.target.result);
+                    applyAppState(parsedData);
+                    alert("Dados importados e aplicados com sucesso!");
+                } catch (error) {
+                    alert("Erro ao processar o arquivo JSON. Certifique-se de que é um arquivo de triagem válido.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function copiarTextoRelatorio() {
+            const element = document.getElementById("report-preview");
+            // Copia o texto do despacho removendo linhas em branco e espaçamentos extras entre parágrafos
+            const textToCopy = element.innerText
+                .replace(/ /g, " ")
+                .split("\n")
+                .map(line => line.trim())
+                .filter(line => line.length > 0)
+                .join("\n");
+            
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                alert("Texto do Despacho Técnico copiado para a área de transferência com sucesso!");
+            }).catch(err => {
+                alert("Erro ao copiar o texto. Por favor, selecione manualmente.");
+            });
+        }
+
+        // Evita chamadas excessivas em eventos do tipo input
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+
+        // Higienização contra injeção de scripts (XSS / Segurança de input)
+        function sanitizeHtml(str) {
+            if (!str) return "";
+            return str.replace(/&/g, "&amp;")
+                      .replace(/</g, "&lt;")
+                      .replace(/>/g, "&gt;")
+                      .replace(/"/g, "&quot;")
+                      .replace(/'/g, "&#039;");
+        }
+    
+    </script>
+</body>
+</html>
